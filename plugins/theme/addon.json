@@ -1,0 +1,13 @@
+{
+  "id": "mod-theme",
+  "name": "Bobi Labs theme",
+  "version": "0.2.0",
+  "summary": "The Bobi Labs look for Claude Code's desktop app: a warm brown and bone palette in dark and light, with sans type.",
+  "requires": { "core": ">=2.0.0", "addons": [] },
+  "asks": [],
+  "files": [],
+  "claudeMdLine": "",
+  "permissions": { "allow": [], "ask": [], "deny": [] },
+  "needs": [],
+  "verify": [{ "file": "addons/mod-theme/.claude-plugin/plugin.json" }]
+}

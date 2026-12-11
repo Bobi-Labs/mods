@@ -1,0 +1,13 @@
+{
+  "id": "mod-prompt-bobi",
+  "name": "Prompt-Bobi",
+  "version": "0.2.0",
+  "summary": "A button above the prompt box that turns a rough draft into a clear, structured prompt, and asks you first when only you know the answer.",
+  "requires": { "core": ">=2.0.0", "addons": [] },
+  "asks": [],
+  "files": [],
+  "claudeMdLine": "",
+  "permissions": { "allow": [], "ask": [], "deny": [] },
+  "needs": [],
+  "verify": [{ "file": "addons/mod-prompt-bobi/.claude-plugin/plugin.json" }]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "bobi-mod-prompt-bobi",
+  "version": "0.2.0",
+  "description": "Prompt-Bobi: a button above the prompt box that rewrites a rough draft into a clear, structured prompt, asking up to three questions when only you can answer them.",
+  "author": { "name": "Bobi Labs" },
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}

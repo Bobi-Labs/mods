@@ -1,0 +1,7 @@
+{
+  "name": "bobi-mod-usage-band",
+  "version": "0.1.0",
+  "description": "Usage band: a status line showing this project's name, today's share of the weekly usage limit against a daily budget you set, and the week so far.",
+  "author": { "name": "Bobi Labs" },
+  "license": "MIT"
+}

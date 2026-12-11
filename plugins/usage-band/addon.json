@@ -1,0 +1,13 @@
+{
+  "id": "mod-usage-band",
+  "name": "Usage band",
+  "version": "0.1.0",
+  "summary": "A status line showing the project's name and today's share of your weekly usage limit against a daily budget you set, so you know when to push and when to hold.",
+  "requires": { "core": ">=2.0.0", "addons": [] },
+  "asks": [],
+  "files": [],
+  "claudeMdLine": "",
+  "permissions": { "allow": [], "ask": [], "deny": [] },
+  "needs": [],
+  "verify": [{ "file": "addons/mod-usage-band/.claude-plugin/plugin.json" }]
+}

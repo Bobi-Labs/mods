@@ -1,0 +1,7 @@
+{
+  "name": "bobi-mod-theme",
+  "version": "0.2.0",
+  "description": "The Bobi Labs theme for Claude Code's desktop app: a warm brown and bone palette in dark and light, with sans type.",
+  "author": { "name": "Bobi Labs" },
+  "license": "MIT"
+}

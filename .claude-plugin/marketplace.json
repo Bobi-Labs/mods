@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "bobi-labs",
+  "owner": { "name": "Bobi Labs" },
+  "description": "Bobi Labs mods for Claude Code.",
+  "plugins": [
+    {
+      "name": "bobi-mod-prompt-bobi",
+      "source": "./plugins/prompt-bobi",
+      "description": "A button that rewrites a rough draft into a clear prompt, asking first when only you know the answer.",
+      "license": "MIT"
+    },
+    {
+      "name": "bobi-mod-usage-band",
+      "source": "./plugins/usage-band",
+      "description": "A status line with the project's name and today's share of the weekly usage limit against a daily budget.",
+      "license": "MIT"
+    },
+    {
+      "name": "bobi-mod-theme",
+      "source": "./plugins/theme",
+      "description": "The Bobi Labs theme for the desktop app: a warm brown and bone palette in dark and light.",
+      "license": "MIT"
+    }
+  ]
+}
