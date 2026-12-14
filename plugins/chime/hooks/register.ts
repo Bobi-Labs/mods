@@ -3,8 +3,9 @@ import type { EngineInterface, Register, SessionState } from 'claude-code'
 // Chime: a sound per project, so ten sessions finishing at once stop sounding alike. Each project folder gets one of
 // eight three-note motifs, picked from its name: falling when Claude has finished, rising and played twice when it
 // needs you. A project can use its own recordings instead (.claude/chime/done.wav and ask.wav), but only after the
-// person turns that on for the project with /chime own on: a cloned repo's audio never plays unasked. It plays its
-// own clips or those two files, reads nothing else, keeps only its settings in the mod's store, and sends nothing. On
+// person turns that on for the project with /chime own on: a cloned repo's audio never plays unasked. A session in a
+// folder shared by two boxes can claim its own pair (claimedClip below). It plays its own clips or those project files,
+// reads nothing else, keeps only its settings in the mod's store, and sends nothing. On
 // Windows it plays them through Windows' own player (WINDOWS_PLAYER below), the only program it runs.
 
 const MOTIFS = 8
@@ -33,10 +34,26 @@ export const motifOf = async ($: EngineInterface, cwd: string) => {
   return m && m >= 1 && m <= MOTIFS ? m : motifFor(boxName(cwd))
 }
 
-// The project's own recording, if it has one that is a PCM WAV within the app's limit; otherwise undefined. Callers check
+// Two boxes can share one folder, so a session may claim a name: .claude/chime/sessions/<session id> holds a box id,
+// and its clips are .claude/chime/boxes/<id>/done.wav and ask.wav. Both the session id and the box id must match a
+// fixed pattern, so nothing in the claim file can steer the path out of that folder. Read only while own is on.
+const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+export const BOX_ID = /^[a-z0-9-]{1,32}$/
+export const claimedClip = async ($: EngineInterface, cwd: string, kind: Kind) => {
+  const sid = ((await $.session.info()).transcriptPath.split(/[\\/]/).pop() ?? '').replace(/\.jsonl$/, '')
+  if (!SESSION_ID.test(sid)) return undefined
+  try {
+    const id = String(await $.fs.read(`${cwd}/.claude/chime/sessions/${sid}`, { length: 64 })).trim()
+    return BOX_ID.test(id) ? `.claude/chime/boxes/${id}/${kind}.wav` : undefined
+  } catch {
+    return undefined // no claim: the folder's own pair
+  }
+}
+
+// The project's own recording at `rel`, if it is a PCM WAV within the app's limit; otherwise undefined. Callers check
 // the project's own pref first.
-export const ownClip = async ($: EngineInterface, cwd: string, kind: Kind) => {
-  const path = `${cwd}/${OWN[kind]}`
+export const ownClip = async ($: EngineInterface, cwd: string, rel: string) => {
+  const path = `${cwd}/${rel}`
   try {
     const riff = await $.fs.read(path, { offset: 0, length: 4 })
     const wave = await $.fs.read(path, { offset: 8, length: 4 })
@@ -84,11 +101,17 @@ export const ring = async ($: EngineInterface, cwd: string, kind: Kind, force = 
   const wait = Math.max(0, last + GAP_MS - now)
   await $.store.set('lastRing', now + wait)
   if (wait > 0) await $.clock.sleep(wait)
-  const own = (await prefsOf($, cwd)).own ? await ownClip($, cwd, kind) : undefined
+  let rel: string | undefined
+  let own: string | undefined
+  if ((await prefsOf($, cwd)).own) {
+    rel = await claimedClip($, cwd, kind)
+    own = rel ? await ownClip($, cwd, rel) : undefined
+    if (!own) own = await ownClip($, cwd, (rel = OWN[kind]))
+  }
   try {
     if ((await $.session.info()).platform === 'windows') {
       // The desktop app on Windows takes a mod's clip and plays nothing (heard 12-12), so Windows' own player plays it.
-      const file = own ? `${cwd}/${OWN[kind]}` : `${$.plugin.root}/sounds/m${await motifOf($, cwd)}-${kind}.wav`
+      const file = own ? `${cwd}/${rel}` : `${$.plugin.root}/sounds/m${await motifOf($, cwd)}-${kind}.wav`
       await playOnWindows($, file)
     } else if (own) await $.audio.play({ base64: own, mime: 'audio/wav' })
     else await $.audio.play({ asset: `sounds/m${await motifOf($, cwd)}-${kind}.wav` })
@@ -152,7 +175,8 @@ export const register: Register = on => {
     }
     const motif = await motifOf($, cwd)
     // While own recordings are off, the project's files are not read at all, not even to mention them.
-    const own = (await prefsOf($, cwd)).own ? ' Own recordings are on.' : ''
+    const claim = (await prefsOf($, cwd)).own ? (await claimedClip($, cwd, 'done'))?.split('/')[3] : undefined
+    const own = (await prefsOf($, cwd)).own ? ` Own recordings are on${claim ? `, this session as ${claim}` : ''}.` : ''
     void (async () => {
       await ring($, cwd, 'done', true)
       await ring($, cwd, 'ask', true)

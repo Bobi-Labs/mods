@@ -5,7 +5,7 @@ import { isLocalWav, motifFor, WINDOWS_PLAYER } from '../hooks/register'
 type On = (...a: any[]) => unknown
 
 // Mocks every engine op the chime touches; returns what was played.
-const rig = (on: On, opts: { store?: Record<string, unknown>; files?: Record<string, string>; format?: string; platform?: string; cwd?: string } = {}) => {
+const rig = (on: On, opts: { store?: Record<string, unknown>; files?: Record<string, string>; format?: string; platform?: string; cwd?: string; transcript?: string } = {}) => {
   const data = new Map<string, unknown>(Object.entries(opts.store ?? {}))
   const played: Array<{ asset?: string; base64?: string }> = []
   const ran: Array<{ argv: readonly string[]; env?: Record<string, string> }> = []
@@ -17,7 +17,7 @@ const rig = (on: On, opts: { store?: Record<string, unknown>; files?: Record<str
   on('clock.now', () => ({ value: 1_000_000 }))
   on('clock.sleep', () => ({ value: undefined }))
   on('session.cwd', () => ({ value: opts.cwd ?? 'C:\\work\\my-app' }))
-  on('session.info', () => ({ value: { transcriptPath: 't1', platform: opts.platform ?? 'macos' } }))
+  on('session.info', () => ({ value: { transcriptPath: opts.transcript ?? 't1', platform: opts.platform ?? 'macos' } }))
   on('session.start', () => ({ cwd: 'C:\\work\\my-app' }))
   on('ui.log', () => ({ value: undefined }))
   on('session.state', (_: unknown, e: { status: string }) => ({ status: e.status }))
@@ -26,6 +26,7 @@ const rig = (on: On, opts: { store?: Record<string, unknown>; files?: Record<str
     if (!name) throw new Error('ENOENT')
     if (e.as === 'bytes' && e.offset === 20) return { value: { base64: opts.format ?? 'AQA=' } }
     if (e.as === 'bytes') return { value: { base64: opts.files![name] } }
+    if (e.offset === undefined) return { value: opts.files![name] } // a claim file, read whole as text
     return { value: e.offset === 8 ? 'WAVE' : e.offset === 12 ? 'fmt ' : 'RIFF' }
   })
   on('audio.play', (_: unknown, e: { clip: { asset?: string; base64?: string } }) => {
@@ -150,6 +151,56 @@ test('only a local drive path is played on Windows', () => {
   expect(isLocalWav('https://example.com/done.wav')).toBe(false)
   expect(isLocalWav('file://C:/done.wav')).toBe(false)
   expect(isLocalWav('done.wav')).toBe(false)
+})
+
+const SID = '0b5f2c1e-1111-4222-8333-944455556666'
+const TRANSCRIPT = `C:\\work\\transcripts\\${SID}.jsonl`
+// The mock serves a clip at the exact path any claim would build, so only the guards stop a bad claim.
+const claimRig = (on: On, claim: string, extra: { own?: boolean; transcript?: string } = {}) =>
+  rig(on, {
+    platform: 'windows',
+    transcript: extra.transcript ?? TRANSCRIPT,
+    files: {
+      ...OWN_FILE,
+      [`.claude/chime/sessions/${SID}`]: claim,
+      '.claude/chime/sessions/evil': claim,
+      '.claude/chime/boxes/securities/done.wav': 'UklGRgAAAABXQVZF',
+      [`.claude/chime/boxes/${claim.trim()}/done.wav`]: 'UklGRgAAAABXQVZF',
+    },
+    store: extra.own === false ? {} : { [HERE]: { own: true } },
+  })
+const played = async ($: unknown, on: On, r: { ran: Array<{ env?: Record<string, string> }> }) => {
+  await state($ as never, on, 'busy')
+  await state($ as never, on, 'idle')
+  return String(r.ran[0]?.env?.CHIME_WAV)
+}
+
+test("a session's claim plays that box's pair from the shared folder", async ($, on) => {
+  expect(await played($, on, claimRig(on, 'securities\n'))).toContain('my-app\\.claude\\chime\\boxes\\securities\\done.wav')
+})
+
+for (const bad of ['../securities', 'Securities', 'a'.repeat(33), 'sec/x']) {
+  test(`a claim of ${JSON.stringify(bad.slice(0, 12))} falls back to the folder pair`, async ($, on) => {
+    expect(await played($, on, claimRig(on, bad))).toContain('my-app\\.claude\\chime\\done.wav')
+  })
+}
+
+test('a claimed box with no clip falls back to the folder pair', async ($, on) => {
+  const r = rig(on, {
+    platform: 'windows',
+    transcript: TRANSCRIPT,
+    files: { ...OWN_FILE, [`.claude/chime/sessions/${SID}`]: 'mk' },
+    store: { [HERE]: { own: true } },
+  })
+  expect(await played($, on, r)).toContain('my-app\\.claude\\chime\\done.wav')
+})
+
+test('a claim is ignored while own recordings are off', async ($, on) => {
+  expect(await played($, on, claimRig(on, 'securities', { own: false }))).toContain('sounds\\m')
+})
+
+test('a session id that is not a uuid never reads a claim', async ($, on) => {
+  expect(await played($, on, claimRig(on, 'securities', { transcript: 'C:\\x\\..\\evil.jsonl' }))).toContain('my-app\\.claude\\chime\\done.wav')
 })
 
 test('a project on a network share with own on runs nothing', async ($, on) => {

@@ -11,7 +11,7 @@ passed.
 | Prompt-Bobi | `plugins/prompt-bobi/hooks/` (`register.tsx`, `rules.ts`, `brand.ts`) | cleared, no changes needed |
 | Usage band | `plugins/usage-band/hooks/register.ts` | cleared, no changes needed |
 | Theme | `plugins/theme/hooks/register.ts`, `make-colors.js` | cleared, no changes needed |
-| Chime | `plugins/chime/hooks/register.ts` | cleared after two changes: the Windows player's path is fixed, and only local files play |
+| Chime | `plugins/chime/hooks/register.ts` | cleared after two changes: the Windows player's path is fixed, and only local files play; session claims cleared as written |
 
 ## What each mod can touch
 
@@ -22,7 +22,8 @@ passed.
   day's starting reading and your budget. It sends nothing.
 - **Theme** sets colours and type in the desktop app. It reads nothing and sends nothing.
 - **Chime** reads its own sound files and, only in a project where you ran `/chime own on`, that project's
-  two files in `.claude/chime/`. On Windows it plays a sound by running
+  files in `.claude/chime/`: its two recordings, and a session's claim file and the pair it names, both names held to
+  a fixed pattern so a claim cannot point outside that folder. On Windows it plays a sound by running
   `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe` with a fixed script that plays one local WAV file and exits; a network or web path is refused. It sends nothing.
 
 None of the mods changes permission settings, approves anything for you, or reaches the network on its own.

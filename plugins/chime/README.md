@@ -45,7 +45,26 @@ Then convert the file to the format the app plays, with [FFmpeg](https://ffmpeg.
 ffmpeg -i recording.m4a -ac 1 -ar 22050 -c:a pcm_s16le -t 20 done.wav
 ```
 
-Run `/chime own on` only in projects you trust, since it plays files the project itself carries. Own recordings stay off until you turn them on in that project, so a repo you clone that happens to carry these files never plays them unasked. A project on a network share never plays its own files. A file that is missing, too large, or not a plain PCM WAV is ignored and the motif plays.
+Run `/chime own on` only in projects you trust, since it plays files the project itself carries. Own recordings stay off until you turn them on in that project, so a repo you clone that happens to carry these files never plays them unasked. A project on a network share never plays its own files, though a link inside the project that points to one is your own setup to avoid. A file that is missing, too large, or not a plain PCM WAV is ignored and the motif plays.
+
+### Two sessions in one folder
+
+When two kinds of work run in the same folder, each session can claim its own pair. Put the pairs in
+`.claude/chime/boxes/<name>/done.wav` and `ask.wav`, where the name is lower-case letters, digits and hyphens, up to
+32 characters. Then have the session write that name to a file named after its session id, from the project folder:
+
+```
+mkdir -p .claude/chime/sessions && printf review > ".claude/chime/sessions/$CLAUDE_CODE_SESSION_ID"
+```
+
+On Windows PowerShell:
+
+```
+New-Item -ItemType Directory -Force .claude\chime\sessions | Out-Null; [IO.File]::WriteAllText("$PWD\.claude\chime\sessions\$env:CLAUDE_CODE_SESSION_ID", 'review')
+```
+
+A new session has a new id, so it claims again. A session with no claim, or a claim whose pair is missing, plays the
+folder's own pair. Keep `.claude/chime/` out of git.
 
 ## Turn off the old bell
 
@@ -69,7 +88,7 @@ Then `/reload-plugins` in any open session. Use `--scope user` instead to have i
 
 ## What it touches
 
-It reads only its own sound files and, in a project where you ran `/chime own on`, the two files in `.claude/chime/`. It keeps its settings (motif,
+It reads only its own sound files and, in a project where you ran `/chime own on`, the files in `.claude/chime/`: the two recordings, the session's claim and its pair. It keeps its settings (motif,
 muted, quiet) in the mod's own store on your machine. It sends nothing anywhere and changes no permissions.
 
 On Windows the Claude app doesn't play a mod's sound, so Chime plays it through Windows' own player: it runs
