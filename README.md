@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/header.png" width="1280" alt="Bobi Mods by Bobi Labs: mods for Claude Code, Prompt-Bobi, usage band and theme">
+  <img src="docs/images/header.png" width="1280" alt="Bobi Mods by Bobi Labs: mods for Claude Code, Prompt-Bobi, usage band, theme and Chime">
 </p>
 
 <p align="center">Small, reviewed changes to Claude Code's own interface: a prompt rewriter, a usage band, a theme and a sound per project.</p>
