@@ -21,6 +21,12 @@
       "source": "./plugins/theme",
       "description": "The Bobi Labs theme for the desktop app: a warm brown and bone palette in dark and light.",
       "license": "MIT"
+    },
+    {
+      "name": "bobi-mod-chime",
+      "source": "./plugins/chime",
+      "description": "A sound per project when Claude finishes or needs you, so many sessions stop sounding alike.",
+      "license": "MIT"
     }
   ]
 }

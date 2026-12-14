@@ -27,7 +27,7 @@ window resets mid-day, today counts again from the reset.
 
 ## Install
 
-This mod runs code through a hooks module, so it installs as a Claude Code plugin, not through `./ops.sh addons`.
+This mod is a Claude Code plugin.
 In a terminal, from the project:
 
 ```

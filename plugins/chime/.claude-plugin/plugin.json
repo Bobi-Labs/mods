@@ -1,0 +1,7 @@
+{
+  "name": "bobi-mod-chime",
+  "version": "0.1.0",
+  "description": "Chime: a sound per project for when Claude finishes or needs you, so many sessions at once stop sounding alike. Your own recordings can replace them.",
+  "author": { "name": "Bobi Labs" },
+  "license": "MIT"
+}

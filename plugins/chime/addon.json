@@ -1,0 +1,13 @@
+{
+  "id": "mod-chime",
+  "name": "Chime",
+  "version": "0.1.0",
+  "summary": "A sound per project when Claude finishes (falling) or needs you (rising, twice), so you can tell sessions apart by ear. Record your own clips to replace them.",
+  "requires": { "core": ">=2.0.0", "addons": [] },
+  "asks": [],
+  "files": [],
+  "claudeMdLine": "",
+  "permissions": { "allow": [], "ask": [], "deny": [] },
+  "needs": [],
+  "verify": [{ "file": "addons/mod-chime/.claude-plugin/plugin.json" }]
+}
