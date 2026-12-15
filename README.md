@@ -26,11 +26,10 @@ first. **Restore my draft** puts your text back. Code and detail: [plugins/promp
 
 ### Usage band
 
-A status line under the prompt: the project's name, how much of the weekly usage limit today has used against a daily
-budget you set, and the week so far. `/usage-budget 15` sets the budget. Code and detail:
+A small gauge beside the rows above the message box: a meter and how much of the weekly usage limit today has used
+against a daily budget you set, the week so far, under or over budget, and when the week resets. `/usage-budget 13.3`
+sets the budget. Code and detail:
 [plugins/usage-band](plugins/usage-band).
-
-<img src="docs/images/usage-band.png" width="900" alt="Illustration: the usage band status line showing the project name, today's share of the weekly limit against the daily budget, and the week so far">
 
 ### Theme
 

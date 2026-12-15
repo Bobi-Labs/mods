@@ -9,7 +9,7 @@ passed.
 | Mod | Hooks code reviewed | Result |
 |---|---|---|
 | Prompt-Bobi | `plugins/prompt-bobi/hooks/` (`register.tsx`, `rules.ts`, `brand.ts`) | cleared, no changes needed |
-| Usage band | `plugins/usage-band/hooks/register.ts` | cleared, no changes needed |
+| Usage band | `plugins/usage-band/hooks/register.tsx` | cleared, no changes needed; the gauge version cleared as written |
 | Theme | `plugins/theme/hooks/register.ts`, `make-colors.js` | cleared, no changes needed |
 | Chime | `plugins/chime/hooks/register.ts` | cleared after two changes: the Windows player's path is fixed, and only local files play; session claims cleared as written |
 
