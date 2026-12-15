@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { callOf, resetLabel, words } from '../hooks/register'
+import { callOf, dayOfWeek, resetLabel, words } from '../hooks/register'
 
 // A store the tests can read back: one map shared by the hooks, as $.store is shared by every session.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -13,79 +13,95 @@ const mockStore = (on: (...a: any[]) => unknown, seed: Record<string, unknown> =
   return data
 }
 
-const NOON = new Date(2026, 11, 11, 12, 0).getTime()
-const RESET = new Date(2026, 11, 14, 9, 0).toISOString()
-const week = (percentUsed: number) => [{ kind: 'seven_day', percentUsed, resetsAt: RESET }] as never
+// The window resets Sat 19 Dec 06:00, so it began Sat 12 Dec 06:00. Tue 15 Dec 14:00 is its fourth day.
+const RESET = new Date(2026, 11, 19, 6, 0).toISOString()
+const TUESDAY = new Date(2026, 11, 15, 14, 0).getTime()
+const week = (percentUsed: number, resetsAt: string | null = RESET) =>
+  [{ kind: 'seven_day', percentUsed, resetsAt: resetsAt ?? undefined }] as never
 
-// Every reading the mod writes to its state, newest last.
+// Every reading the mod writes to its state, newest last (state values arrive wrapped with their shape).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const mockReadings = (on: (...a: any[]) => unknown) => {
+const mockReadings = (on: (...a: any[]) => unknown, now = TUESDAY) => {
   const seen: unknown[] = []
   on('session.id', () => ({ value: '00000000-0000-0000-0000-000000000001' }))
-  on('clock.now', () => ({ value: NOON }))
+  on('clock.now', () => ({ value: now }))
   on('session.measure', () => ({ changed: [] }))
-  on('state.set', (_: unknown, e: { value: unknown }) => {
-    seen.push(e.value)
-    return { value: undefined }
+  on('state.set', (_: unknown, e: { value: { value?: unknown } }) => {
+    seen.push(e.value?.value ?? e.value)
+    return { value: { isSet: true, version: 1 } }
   })
   return seen
 }
-const measure = ($: { session: { measure: (e: never) => Promise<unknown> } }, pct: number | null) =>
-  $.session.measure({ rateLimits: pct === null ? [] : week(pct), context: {} } as never)
+const measure = ($: { session: { measure: (e: never) => Promise<unknown> } }, limits: never) =>
+  $.session.measure({ rateLimits: limits, context: {} } as never)
 
-test('first reading of the day sets the start; later readings count from it', async ($, on) => {
-  const data = mockStore(on)
+test('his case: budget 13.3, day 4, week at 20% is 33.2% under budget', async ($, on) => {
+  mockStore(on, { budget: 13.3 })
   const seen = mockReadings(on)
-  await measure($, 40)
-  expect(JSON.stringify(seen.at(-1))).toContain('"today":0,"budget":14.3,"week":40,"resets":"resets Mon 14 Dec, 09:00"')
-  await measure($, 52)
-  expect(JSON.stringify(seen.at(-1))).toContain('"today":12')
-  await measure($, 56)
-  expect(JSON.stringify(seen.at(-1))).toContain('"today":16')
-  expect(data.get('start')).toEqual({ day: '2026-12-11', start: 40 })
+  await measure($, week(20))
+  const r = seen.at(-1) as Parameters<typeof words>[0]
+  expect(r).toEqual({ kind: 'week', week: 20, budget: 13.3, day: 4, allowed: 53.2, resets: 'resets Sat 19 Dec, 06:00' })
+  expect(words(r, 120)).toBe('Day 4 · week 20% of 53.2% · 33.2% under budget · resets Sat 19 Dec, 06:00')
+  expect(callOf(r)).toBe('room')
 })
 
-test('a lower reading the same day means the week reset, so today counts from zero', async ($, on) => {
-  mockStore(on, { start: { day: '2026-12-11', start: 90 } })
+test('the day turns at the reset hour, not at midnight, and stays within 1 to 7', async () => {
+  expect(dayOfWeek(new Date(2026, 11, 12, 6, 30).getTime(), RESET)).toBe(1)
+  expect(dayOfWeek(new Date(2026, 11, 13, 5, 59).getTime(), RESET)).toBe(1)
+  expect(dayOfWeek(new Date(2026, 11, 13, 6, 1).getTime(), RESET)).toBe(2)
+  expect(dayOfWeek(new Date(2026, 11, 19, 5, 0).getTime(), RESET)).toBe(7)
+  expect(dayOfWeek(new Date(2026, 11, 1).getTime(), RESET)).toBe(1)
+  expect(dayOfWeek(TUESDAY, undefined)).toBeNull()
+  expect(dayOfWeek(TUESDAY, 'not a date')).toBeNull()
+})
+
+test('over budget says by how much; near is under a quarter of a day left', async () => {
+  const r = { kind: 'week', week: 57.3, budget: 13.3, day: 4, allowed: 53.2, resets: '' } as const
+  expect(words(r, 120)).toBe('Day 4 · week 57.3% of 53.2% · 4.1% over budget')
+  expect(callOf(r)).toBe('over')
+  expect(callOf({ ...r, week: 53.2 })).toBe('over')
+  expect(callOf({ ...r, week: 51 })).toBe('near')
+  expect(callOf({ ...r, week: 49 })).toBe('room')
+})
+
+test('the words drop the reset, then the day, as the band narrows', async () => {
+  const r = { kind: 'week', week: 20, budget: 13.3, day: 4, allowed: 53.2, resets: 'resets Sat 19 Dec, 06:00' } as const
+  expect(words(r, 90)).toBe('Day 4 · week 20% of 53.2% · 33.2% under budget')
+  expect(words(r, 60)).toBe('Week 20% of 53.2% · 33.2% under budget')
+  expect(words({ ...r, day: null }, 120)).toBe('Week 20%')
+  expect(resetLabel('not a date')).toBe('')
+})
+
+test('without a reset time the gauge still shows the week, and allows the whole of it', async ($, on) => {
+  mockStore(on)
   const seen = mockReadings(on)
-  await measure($, 3)
-  expect(JSON.stringify(seen.at(-1))).toContain('"today":3')
+  await measure($, week(30, null))
+  expect(seen.at(-1)).toEqual({ kind: 'week', week: 30, budget: 14.3, day: null, allowed: 100, resets: '' })
+})
+
+test('the allowance never passes 100%', async ($, on) => {
+  mockStore(on, { budget: 20 })
+  const seen = mockReadings(on, new Date(2026, 11, 18, 12, 0).getTime())
+  await measure($, week(90))
+  expect(seen.at(-1)).toMatchObject({ day: 7, allowed: 100 })
 })
 
 test('no weekly window (off a subscription) reads as nothing yet', async ($, on) => {
   mockStore(on)
   const seen = mockReadings(on)
-  await measure($, null)
-  expect(JSON.stringify(seen.at(-1))).toContain('"kind":"none"')
+  await measure($, [] as never)
+  expect(seen.at(-1)).toEqual({ kind: 'none' })
 })
 
-test('the gauge colour follows the budget: room, near at 75%, over at 100%', async () => {
-  expect(callOf(10, 14.3)).toBe('room')
-  expect(callOf(10.8, 14.3)).toBe('near')
-  expect(callOf(14.3, 14.3)).toBe('over')
-  expect(callOf(18, 14.3)).toBe('over')
-})
-
-test('the words say today, the week, the budget call and the reset, and drop from the end as the band narrows', async () => {
-  const r = { kind: 'week', today: 18, budget: 13.3, week: 42, resets: 'resets Sat 20 Dec, 06:00' } as const
-  expect(words(r, 130)).toBe('Today 18% of 13.3% · week 42% · over budget · resets Sat 20 Dec, 06:00')
-  expect(words(r, 100)).toBe('Today 18% of 13.3% · week 42% · over budget')
-  expect(words(r, 70)).toBe('Today 18% of 13.3% · over budget')
-  expect(words(r, 50)).toBe('Today 18% of 13.3%')
-  expect(words({ ...r, today: 2 }, 130)).toContain('· under budget ·')
-  expect(words({ ...r, resets: '' }, 130)).toBe('Today 18% of 13.3% · week 42% · over budget')
-  expect(resetLabel(new Date(2026, 11, 19, 6, 0).toISOString())).toBe('resets Sat 19 Dec, 06:00')
-  expect(resetLabel('not a date')).toBe('')
-})
 test('/usage-budget sets the budget, and rejects what is not a percent', async ($, on) => {
   const data = mockStore(on)
-  on('clock.now', () => ({ value: NOON }))
+  on('clock.now', () => ({ value: TUESDAY }))
   on('session.id', () => ({ value: '00000000-0000-0000-0000-000000000001' }))
   on('session.usage', () => ({ value: { rateLimits: week(20), context: { window: 200000 }, startedAt: 0 } }))
   const run = (args: string) => $.command.run({ command: 'usage-budget', args } as never) as Promise<{ text?: string }>
   expect((await run('abc')).text).toContain('not a percent')
   expect(data.get('budget')).toBeUndefined()
-  expect((await run('15%')).text).toContain('set to 15%')
-  expect(data.get('budget')).toBe(15)
-  expect((await run('')).text).toContain('Daily budget: 15%')
+  expect((await run('13.3%')).text).toContain('set to 13.3%')
+  expect(data.get('budget')).toBe(13.3)
+  expect((await run('')).text).toContain('Daily budget: 13.3%')
 })

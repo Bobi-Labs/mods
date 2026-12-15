@@ -9,7 +9,7 @@ passed.
 | Mod | Hooks code reviewed | Result |
 |---|---|---|
 | Prompt-Bobi | `plugins/prompt-bobi/hooks/` (`register.tsx`, `rules.ts`, `brand.ts`) | cleared, no changes needed |
-| Usage band | `plugins/usage-band/hooks/register.tsx` | cleared, no changes needed; the gauge version cleared as written |
+| Usage band | `plugins/usage-band/hooks/register.tsx` | cleared, no changes needed; the gauge and its pace version cleared as written |
 | Theme | `plugins/theme/hooks/register.ts`, `make-colors.js` | cleared, no changes needed |
 | Chime | `plugins/chime/hooks/register.ts` | cleared after two changes: the Windows player's path is fixed, and only local files play; session claims cleared as written |
 
@@ -18,8 +18,8 @@ passed.
 - **Prompt-Bobi** reads the draft in the message box. When you press its button it sends that draft, and in a session
   with history the conversation the model already has, to the Claude model your session uses. That call runs with
   every tool denied. The result goes back into the message box for you to edit; nothing is sent for you.
-- **Usage band** reads the usage figures Claude Code gives every plugin and keeps two numbers on your machine: the
-  day's starting reading and your budget. It sends nothing.
+- **Usage band** reads the usage figures Claude Code gives every plugin and keeps one number on your machine: your
+  budget. It sends nothing.
 - **Theme** sets colours and type in the desktop app. It reads nothing and sends nothing.
 - **Chime** reads its own sound files and, only in a project where you ran `/chime own on`, that project's
   files in `.claude/chime/`: its two recordings, and a session's claim file and the pair it names, both names held to
