@@ -13,10 +13,9 @@ A Claude Code mod for the desktop app. It sets the Bobi Labs look for every sess
 The palette is built by `hooks/make-colors.js`, the design system's own helper, from a handful of brand colours, and it
 checks every text and background pair for contrast. The colours live at the top of `hooks/register.ts`.
 
-Contrast: message text, secondary and muted text, and the git status labels pass in both modes. On the warm surfaces
-some interface chrome sits a little under the design system's own ratios: borders and switch tracks, the warning fill
-in light mode, switch knobs, and the highlighted active comment in the code editor in dark mode. The app logs the full
-list at session start.
+Contrast: every pair the helper checks passes in both modes, reading text and interface chrome alike (borders,
+switch tracks, the warning fill, the active comment in the code editor). The mod's tests fail on any shortfall, so a
+palette change that breaks one never ships, and the mod writes nothing into your sessions.
 
 ## Install
 

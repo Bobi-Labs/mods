@@ -33,8 +33,8 @@ sets the budget. Code and detail:
 
 ### Theme
 
-The Bobi Labs palette for the Claude desktop app, warm brown and bone, in dark and light. Message text passes contrast
-checks in both modes ([the test](plugins/theme/tests/theme.test.ts)). Code and detail: [plugins/theme](plugins/theme).
+The Bobi Labs palette for the Claude desktop app, warm brown and bone, in dark and light. Every contrast pair the
+design system checks passes in both modes ([the test](plugins/theme/tests/theme.test.ts)). Code and detail: [plugins/theme](plugins/theme).
 
 <img src="docs/images/theme-dark.png" width="900" alt="Illustration: a Claude Code session with the Bobi Labs theme in dark mode">
 
